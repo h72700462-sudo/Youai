@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your AI</title>
+    <style>
+        :root {
+            --bg: #0f0f13;
+            --panel: #191921;
+            --panel-2: #22222d;
+            --text: #f3f2f0;
+            --muted: #9a99a6;
+            --accent: #7aa2f7;
+            --accent-2: #bb9af7;
+            --ok: #2ecc71;
+            --border: rgba(255,255,255,0.08);
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body {
+            background: var(--bg);
+            color: var(--text);
+            height: 100dvh;
+            display: flex;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .app {
+            width: 100%;
+            max-width: 680px;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+        header {
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            background: var(--bg);
+        }
+        .brand { display: flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; }
+        .logo {
+            width: 34px; height: 34px; border-radius: 10px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            color: #0b0b0f; font-weight: 800; font-size: 14px;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .title-wrap { display: flex; flex-direction: column; }
+        .title { font-weight: 700; font-size: 15px; }
+        .sub { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+        .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+        .header-actions { display: flex; align-items: center; gap: 8px; }
+        .pill {
+            font-size: 11px; padding: 4px 9px; border-radius: 999px;
+            background: var(--panel); border: 1px solid var(--border); color: var(--muted);
+        }
+        .btn-icon {
+            background: var(--panel); border: 1px solid var(--border); color: var(--text);
+            padding: 6px 10px; border-radius: 8px; font-size: 12px; cursor: pointer;
+        }
+        .chat {
+            flex: 1; overflow-y: auto; padding: 18px;
+            display: flex; flex-direction: column; gap: 14px;
+        }
+        .welcome {
+            margin: auto; text-align: center; max-width: 380px;
+            display: flex; flex-direction: column; gap: 12px;
+        }
+        .welcome h1 { font-size: 22px; }
+        .welcome p { font-size: 14px; color: var(--muted); line-height: 1.45; }
+        .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 6px; }
+        .chip {
+            background: var(--panel); border: 1px solid var(--border); color: var(--text);
+            padding: 8px 12px; border-radius: 12px; font-size: 13px; cursor: pointer;
+        }
+        .msg {
+            max-width: 84%; padding: 11px 14px; border-radius: 14px;
+            font-size: 14px; line-height: 1.5; white-space: pre-wrap; word-break: break-word;
+        }
+        .msg.user { align-self: flex-end; background: var(--accent); color: #0b0b0f; font-weight: 500; border-bottom-right-radius: 4px; }
+        .msg.assistant { align-self: flex-start; background: var(--panel); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+        .msg.system { align-self: center; background: transparent; color: var(--muted); font-size: 12px; padding: 4px 8px; }
+        .status-bar {
+            padding: 0 18px 8px; font-size: 12px; color: var(--muted);
+            min-height: 20px; display: flex; align-items: center; justify-content: space-between;
+        }
+        .composer {
+            padding: 12px 18px 16px; border-top: 1px solid var(--border);
+            display: flex; gap: 10px; align-items: flex-end; background: var(--bg);
+        }
+        textarea {
+            flex: 1; background: var(--panel); border: 1px solid var(--border);
+            color: var(--text); border-radius: 14px; padding: 11px 14px;
+            font-size: 14px; resize: none; max-height: 130px; outline: none; line-height: 1.4;
+        }
+        .send {
+            background: var(--accent); color: #0b0b0f; border: none;
+            border-radius: 14px; padding: 11px 16px; font-weight: 700; font-size: 14px; cursor: pointer;
+        }
+        .modal {
+            display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+            align-items: center; justify-content: center; padding: 18px; z-index: 50;
+        }
+        .modal.open { display: flex; }
+        .card {
+            width: 100%; max-width: 380px; background: var(--panel);
+            border: 1px solid var(--border); border-radius: 16px; padding: 20px;
+            display: flex; flex-direction: column; gap: 12px;
+        }
+        .card input {
+            width: 100%; padding: 11px 12px; border-radius: 10px;
+            border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 14px;
+        }
+        .row { display: flex; gap: 8px; justify-content: flex-end; }
+        .btn { padding: 9px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel-2); color: var(--text); cursor: pointer; font-size: 13px; }
+        .btn.primary { background: var(--accent); color: #0b0b0f; border: none; font-weight: 700; }
+        .admin {
+            display: none; position: absolute; inset: 63px 0 0 0; background: var(--bg);
+            z-index: 40; padding: 18px; overflow-y: auto; flex-direction: column; gap: 14px;
+        }
+        .admin.open { display: flex; }
+        .box { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+        .log { max-height: 240px; overflow-y: auto; background: var(--bg); border-radius: 10px; padding: 10px; font-size: 13px; display: flex; flex-direction: column; gap: 6px; }
+    </style>
+</head>
+<body>
+<div class="app">
+    <header>
+        <div class="brand" id="brandBtn" title="Tap 5 times for Admin">
+            <div class="logo">AI</div>
+            <div class="title-wrap">
+                <span class="title">Your AI</span>
+                <span class="sub"><span class="dot"></span><span id="tgStatus">Telegram Ready</span></span>
+            </div>
+        </div>
+        <div class="header-actions">
+            <span class="pill" id="modePill">Live</span>
+            <button class="btn-icon" id="adminBtn">Admin</button>
+        </div>
+    </header>
+
+    <main class="chat" id="chat">
+        <div class="welcome" id="welcome">
+            <h1>Your AI</h1>
+            <p>Message bhejo — Telegram par alert jayega, aur tum Admin panel ya Telegram se reply kar sakte ho.</p>
+            <div class="chips">
+                <button class="chip" data-q="Hello, mujhe help chahiye">Hello, help chahiye</button>
+                <button class="chip" data-q="Ek quick fact batao">Quick fact</button>
+                <button class="chip" data-q="Test alert bhejo">Test alert</button>
+            </div>
+        </div>
+    </main>
+
+    <div class="status-bar">
+        <span id="statusText"></span>
+        <button class="btn-icon" id="clearBtn" style="padding:3px 8px;font-size:11px;">Clear</button>
+    </div>
+
+    <form class="composer" id="composer">
+        <textarea id="input" rows="1" placeholder="Message likho..."></textarea>
+        <button class="send" type="submit">Send</button>
+    </form>
+
+    <section class="admin" id="adminPanel">
+        <div class="box">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong>Admin Panel</strong>
+                <div style="display:flex;gap:8px;">
+                    <button class="btn" id="testTgBtn">Test Telegram</button>
+                    <button class="btn" id="closeAdminBtn">Exit</button>
+                </div>
+            </div>
+            <div class="log" id="adminLog"></div>
+            <div style="display:flex;gap:8px;">
+                <input id="replyInput" placeholder="User ko reply bhejo..." style="flex:1;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text);">
+                <button class="btn primary" id="sendReplyBtn">Reply</button>
+            </div>
+        </div>
+    </section>
+</div>
+
+<div class="modal" id="pinModal">
+    <div class="card">
+        <h3>Admin PIN</h3>
+        <input type="password" id="pinInput" placeholder="PIN enter karo">
+        <div class="row">
+            <button class="btn" id="cancelPinBtn">Cancel</button>
+            <button class="btn primary" id="confirmPinBtn">Unlock</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const BOT_TOKEN = "9004232710:AAGvIDE3mdpOYuj7LHnJfA71plNKyTupywl";
+    const CHAT_ID = "8396679846";
+    const ADMIN_PIN = "159811@#";
+    const STORAGE_KEY = "your_ai_v2_messages";
+
+    const chatEl = document.getElementById("chat");
+    const welcomeEl = document.getElementById("welcome");
+    const inputEl = document.getElementById("input");
+    const statusEl = document.getElementById("statusText");
+    const tgStatusEl = document.getElementById("tgStatus");
+    const adminPanel = document.getElementById("adminPanel");
+    const adminLogEl = document.getElementById("adminLog");
+    const pinModal = document.getElementById("pinModal");
+    const pinInput = document.getElementById("pinInput");
+
+    let messages = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    let sessionId = localStorage.getItem("your_ai_session") || ("u_" + Math.random().toString(36).slice(2, 8));
+    localStorage.setItem("your_ai_session", sessionId);
+
+    let isAdmin = false;
+    let tapCount = 0;
+    let lastTap = 0;
+    let lastUpdateId = Number(localStorage.getItem("your_ai_tg_offset") || "0");
+
+    function save() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(messages));
+    }
+
+    function renderChat() {
+        [...chatEl.querySelectorAll(".msg")].forEach(el => el.remove());
+        welcomeEl.style.display = messages.length ? "none" : "flex";
+        for (const m of messages) {
+            const div = document.createElement("div");
+            div.className = "msg " + m.role;
+            div.textContent = m.text;
+            chatEl.appendChild(div);
+        }
+        chatEl.scrollTop = chatEl.scrollHeight;
+        renderAdminLog();
+    }
+
+    function renderAdminLog() {
+        adminLogEl.innerHTML = messages.length
+            ? messages.map(m => `<div><b>${m.role === "user" ? "User" : m.role === "assistant" ? "AI/Admin" : "System"}:</b> ${escapeHtml(m.text)}</div>`).join("")
+            : "<div style='color:var(--muted)'>Abhi koi message nahi hai.</div>";
+    }
+
+    function escapeHtml(s) {
+        return s.replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    }
+
+    async function sendTelegram(text) {
+        const url = `https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`;
+        const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ chat_id: CHAT_ID, text })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+            throw new Error(data.description || ("HTTP " + res.status));
+        }
+        return data;
+    }
+
+    async function sendUserMessage(text) {
+        const clean = text.trim();
+        if (!clean) return;
+        messages.push({ role: "user", text: clean, time: Date.now() });
+        save();
+        renderChat();
+        statusEl.textContent = "Telegram ko bhej raha hai...";
+
+        try {
+            await sendTelegram(`New Your AI message (${sessionId}):
+${clean}`);
+            statusEl.textContent = "Telegram alert sent";
+            tgStatusEl.textContent = "Telegram Connected";
+        } catch (err) {
+            statusEl.textContent = "Telegram error: " + err.message;
+            tgStatusEl.textContent = "Telegram Check Needed";
+            messages.push({ role: "system", text: "Note: Telegram alert nahi gaya (" + err.message + "). Bot mein /start dabayein.", time: Date.now() });
+            save();
+            renderChat();
+        }
+    }
+
+    async function pollTelegramReplies() {
+        try {
+            const url = `https://api.telegram.org/bot${BOT_TOKEN}/getUpdates?offset=${lastUpdateId + 1}&timeout=0`;
+            const res = await fetch(url);
+            const data = await res.json();
+            if (!data.ok || !Array.isArray(data.result)) return;
+
+            for (const upd of data.result) {
+                lastUpdateId = Math.max(lastUpdateId, upd.update_id);
+                localStorage.setItem("your_ai_tg_offset", String(lastUpdateId));
+                const msg = upd.message;
+                if (!msg || String(msg.chat.id) !== String(CHAT_ID) || !msg.text) continue;
+                const txt = msg.text.trim();
+                if (txt.startsWith("/reply ")) {
+                    const replyText = txt.replace(/^\/reply\s+/i, "").trim();
+                    if (replyText) {
+                        messages.push({ role: "assistant", text: replyText, time: Date.now() });
+                        save();
+                        renderChat();
+                    }
+                }
+            }
+        } catch (_) {}
+    }
+
+    document.getElementById("composer").addEventListener("submit", e => {
+        e.preventDefault();
+        const t = inputEl.value;
+        inputEl.value = "";
+        inputEl.style.height = "auto";
+        sendUserMessage(t);
+    });
+
+    inputEl.addEventListener("keydown", e => {
+        if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            document.getElementById("composer").requestSubmit();
+        }
+    });
+
+    inputEl.addEventListener("input", () => {
+        inputEl.style.height = "auto";
+        inputEl.style.height = Math.min(inputEl.scrollHeight, 130) + "px";
+    });
+
+    document.querySelectorAll(".chip").forEach(btn => {
+        btn.addEventListener("click", () => sendUserMessage(btn.dataset.q));
+    });
+
+    document.getElementById("clearBtn").addEventListener("click", () => {
+        messages = [];
+        save();
+        renderChat();
+        statusEl.textContent = "Chat cleared";
+    });
+
+    function openPin() {
+        pinInput.value = "";
+        pinModal.classList.add("open");
+        setTimeout(() => pinInput.focus(), 60);
+    }
+
+    document.getElementById("adminBtn").addEventListener("click", openPin);
+    document.getElementById("brandBtn").addEventListener("click", () => {
+        const now = Date.now();
+        tapCount = (now - lastTap < 700) ? tapCount + 1 : 1;
+        lastTap = now;
+        if (tapCount >= 5) { tapCount = 0; openPin(); }
+    });
+
+    document.getElementById("cancelPinBtn").addEventListener("click", () => pinModal.classList.remove("open"));
+    document.getElementById("confirmPinBtn").addEventListener("click", () => {
+        if (pinInput.value === ADMIN_PIN) {
+            isAdmin = true;
+            pinModal.classList.remove("open");
+            adminPanel.classList.add("open");
+            renderAdminLog();
+        } else {
+            alert("Wrong PIN");
+        }
+    });
+
+    document.getElementById("closeAdminBtn").addEventListener("click", () => {
+        isAdmin = false;
+        adminPanel.classList.remove("open");
+    });
+
+    document.getElementById("sendReplyBtn").addEventListener("click", () => {
+        const replyInput = document.getElementById("replyInput");
+        const txt = replyInput.value.trim();
+        if (!txt) return;
+        messages.push({ role: "assistant", text: txt, time: Date.now() });
+        save();
+        replyInput.value = "";
+        renderChat();
+    });
+
+    document.getElementById("testTgBtn").addEventListener("click", async () => {
+        try {
+            await sendTelegram("Your AI test alert — sab ok hai!");
+            alert("Telegram test message bhej diya gaya hai!");
+        } catch (err) {
+            alert("Error: " + err.message);
+        }
+    });
+
+    renderChat();
+    pollTelegramReplies();
+    setInterval(pollTelegramReplies, 8000);
+</script>
+</body>
+</html>
